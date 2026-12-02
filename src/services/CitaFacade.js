@@ -46,6 +46,13 @@ class CitaFacade {
   }
 
   /**
+   * Lista todas las citas guardadas.
+   */
+  async listarCitas() {
+    return this.citaRepository.listar();
+  }
+
+  /**
    * Recupera una cita por ID y reporta 404 cuando no existe.
    */
   async obtenerCita(citaId) {
