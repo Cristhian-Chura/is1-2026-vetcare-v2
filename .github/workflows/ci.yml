@@ -1,0 +1,49 @@
+# Flujo de integración continua del curso (Semana 15).
+# Construye y prueba cada cambio propuesto a main. No usa secretos, no despliega y no publica.
+name: Construcción y prueba
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  construir-y-probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Configuración de prueba inofensiva: no es ningún secreto real y nunca llega a producción.
+    env:
+      PORT: "3000"
+      DATABASE_URL: "mysql://usuario@localhost:3306/vetcare"
+      HORA_APERTURA: "8"
+      HORA_CIERRE: "18"
+    steps:
+      - name: Copia limpia del repositorio
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Node 20
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalación reproducible desde el lockfile
+        run: npm ci --ignore-scripts
+
+      - name: Lectura de la configuración de prueba
+        run: node -e "const { leerConfiguracion } = require('./src/config'); console.log('Puerto de prueba:', leerConfiguracion(process.env).puerto)"
+
+      - name: Construcción (estilo e imagen, sin publicar)
+        run: |
+          npm run lint
+          docker build -t vetcare:ci .
+
+      - name: Validación del contrato
+        run: npm run validar:contrato
+
+      - name: Suite completa, con las pruebas de contrato
+        run: npm test -- --runInBand
