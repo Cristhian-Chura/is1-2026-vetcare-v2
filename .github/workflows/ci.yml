@@ -18,7 +18,7 @@ jobs:
     # Configuración de prueba inofensiva: no es ningún secreto real y nunca llega a producción.
     env:
       PORT: "3000"
-      DATABASE_URL: "mysql://usuario:cambia-esto@localhost:3306/vetcare"
+      DATABASE_URL: "mysql://usuario@localhost:3306/vetcare"
       HORA_APERTURA: "8"
       HORA_CIERRE: "18"
     steps:
