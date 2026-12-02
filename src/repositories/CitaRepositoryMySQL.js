@@ -51,5 +51,4 @@ class CitaRepositoryMySQL {
   }
 }
 
-
 module.exports = { CitaRepositoryMySQL };
