@@ -15,4 +15,13 @@ describe('Contrato: GET /citas (listarCitas)', () => {
     expect(respuesta.body).toHaveLength(2);
     expect(respuesta).toSatisfyApiSpec();
   });
+
+  test('200: ningún elemento trae propiedades que CitaResponse no declara', async () => {
+    const app = crearAppDeContrato();
+    await request(app).post('/api/v1/citas').send(CITA_VALIDA);
+
+    const respuesta = await request(app).get('/api/v1/citas');
+
+    expect(respuesta.body.flatMap((cita) => propiedadesNoDeclaradas(cita, PROPIEDADES_CITA_RESPONSE))).toEqual([]);
+  });
 });
