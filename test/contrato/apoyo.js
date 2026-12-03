@@ -8,7 +8,7 @@ jestOpenAPI(path.resolve(__dirname, '../../docs/contratos/OpenAPI.yaml'));
 
 // Propiedades que declara components.schemas.CitaResponse: BaseCita más las del segundo allOf.
 // Si el contrato cambia, esta lista cambia en el mismo PR que lo aplica.
-const PROPIEDADES_CITA_RESPONSE = ['mascotaId', 'clienteId', 'fecha', 'hora', 'motivo', 'citaId', 'estado'];
+const PROPIEDADES_CITA_RESPONSE = ['mascotaId', 'clienteId', 'fecha', 'hora', 'motivo', 'citaId', 'prioridad', 'estado'];
 
 const CITA_VALIDA = { clienteId: 'cliente-01', mascotaId: 'mascota-01', fecha: '2026-12-01', hora: '10:00' };
 
