@@ -73,18 +73,16 @@ Issue en el tablero → rama (sección 4) → commits (sección 5) → pull requ
 - Estándar de construcción de la Semana 10: `eslint.config.js` y los scripts `npm run lint` y `npm run format:check` de `package.json`.
 - Criterios de calidad (DoD y DoR): la plantilla de pull request de `.github/` y el anexo al final de esta guía.
 
-## 10. Qué se verifica, quién y cómo
-
 | Política | Qué se verifica | Quién | Cómo |
 |---|---|---|---|
 | Ramas | Nombre, vida y aprobación | Revisor del PR | Nombre de la rama y fechas en el PR |
 | Commits | Forma, longitud e issue | Revisor del PR | Pestaña *Commits* |
 | Etiquetas | Anotada, con notas y en el servidor | Administrador | `git ls-remote --tags origin` |
 | Dependencias | Ubicación y tres respuestas | Revisor del PR | Diff de `package.json` |
-| Pruebas | Prueba vista en rojo, suite en verde, nada apagado | Revisor y quien integra | Registro de ciclos y salida de npm test en el PR |
+| Pruebas | Prueba vista en rojo, suite en verde, nada apagado | Revisor y quien integra | Registro de ciclos y comprobación construir-y-probar en verde |
 | Configuración | Nada de valores reales ni secretos en el código, el historial o la imagen | Revisor del PR | Diff y prueba de fuego |
 | Errores | Nada de catch vacíos; fallos inesperados como 500 con evento | Revisor del PR | Diff y pruebas del error |
-| Pruebas | Prueba vista en rojo, suite en verde, nada apagado | Revisor y quien integra | Registro de ciclos y comprobación construir-y-probar en verde |
+| Integración continua | Flujo en verde, contrato válido y pruebas de contrato | Revisor y administrador | Comprobación obligatoria y registro de la ejecución |
 
 ## 11. Política de pruebas
 
