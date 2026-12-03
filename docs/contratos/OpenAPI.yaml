@@ -5,7 +5,7 @@ info:
     Contrato de frontera API-first para la gestion de citas y atenciones
     veterinarias. Permite registrar citas, gestionar atenciones clinicas,
     procesar pagos y consultar historial.
-  version: 1.3.0
+  version: 1.4.0
 servers:
   - url: /api/v1
     description: Servidor principal
@@ -240,6 +240,9 @@ components:
           properties:
             citaId:
               type: string
+            prioridad:
+              type: string
+              enum: [normal, urgente]
             estado:
               type: string
               enum: [creada, confirmada, en_proceso, finalizada, cancelada]
