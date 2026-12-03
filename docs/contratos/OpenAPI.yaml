@@ -5,7 +5,7 @@ info:
     Contrato de frontera API-first para la gestion de citas y atenciones
     veterinarias. Permite registrar citas, gestionar atenciones clinicas,
     procesar pagos y consultar historial.
-  version: 1.2.0
+  version: 1.4.0
 servers:
   - url: /api/v1
     description: Servidor principal
@@ -24,6 +24,8 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/CitaResponse"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
     post:
       tags: [Citas]
       summary: Crear una nueva cita
@@ -47,6 +49,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
 
   /citas/{citaId}:
     parameters:
@@ -68,6 +72,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
     delete:
       tags: [Citas]
       summary: Cancelar una cita
@@ -97,6 +103,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
 
   /atenciones:
     post:
@@ -185,6 +193,14 @@ paths:
                 $ref: "#/components/schemas/Error"
 
 components:
+  responses:
+    ErrorInterno:
+      description: Fallo inesperado del servidor; el detalle queda en el registro de eventos
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
   schemas:
     BaseCita:
       type: object
@@ -224,6 +240,9 @@ components:
           properties:
             citaId:
               type: string
+            prioridad:
+              type: string
+              enum: [normal, urgente]
             estado:
               type: string
               enum: [creada, confirmada, en_proceso, finalizada, cancelada]
