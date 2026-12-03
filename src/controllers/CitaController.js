@@ -73,7 +73,7 @@ function cancelarCitaHandler(citaFacade) {
   return async function cancelarCita(req, res) {
     try {
       const cita = await citaFacade.cancelarCita(req.params.citaId);
-      return res.status(HTTP_OK).json({ citaId: cita.citaId, estado: cita.estado });
+      return res.status(HTTP_OK).json({ citaId: cita.citaId, status: cita.estado });
     } catch (error) {
       return responderError(res, error, 'citas.cancelar');
     }
