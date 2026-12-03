@@ -45,9 +45,7 @@ Issue en el tablero → rama (sección 4) → commits (sección 5) → pull requ
 
 ## 6. Revisión e integración
 
-- Ningún PR se integra sin la aprobación de otro integrante (regla del curso).
 - Ningún PR se integra sin la comprobación construir-y-probar en verde y sin la aprobación de otro integrante (regla del curso, Semana 15).
-- El CI debe estar en verde.
 - En GitHub, la regla de `main` exige un PR con 1 aprobación y no permite *force push* ni borrar la rama.
 
 ## 7. Política de etiquetas y versiones
@@ -86,7 +84,7 @@ Issue en el tablero → rama (sección 4) → commits (sección 5) → pull requ
 | Pruebas | Prueba vista en rojo, suite en verde, nada apagado | Revisor y quien integra | Registro de ciclos y salida de npm test en el PR |
 | Configuración | Nada de valores reales ni secretos en el código, el historial o la imagen | Revisor del PR | Diff y prueba de fuego |
 | Errores | Nada de catch vacíos; fallos inesperados como 500 con evento | Revisor del PR | Diff y pruebas del error |
-| Integración continua | Flujo en verde, contrato válido y pruebas de contrato | Revisor y administrador | Comprobación obligatoria y registro de la ejecución |
+| Pruebas | Prueba vista en rojo, suite en verde, nada apagado | Revisor y quien integra | Registro de ciclos y comprobación construir-y-probar en verde |
 
 ## 11. Política de pruebas
 
@@ -133,7 +131,7 @@ Issue en el tablero → rama (sección 4) → commits (sección 5) → pull requ
 | Validador y herramienta de pruebas de contrato | `@apidevtools/swagger-parser` con `npm run validar:contrato`; `jest-openapi` (`toSatisfyApiSpec`) más la comprobación explícita de propiedades no declaradas, en `test/contrato/` | Decisión del equipo | El revisor del PR |
 | Configuración y secretos | Variables de entorno de prueba inofensivas en el archivo del flujo; el flujo no usa secretos, no despliega y no publica | Regla del curso | El revisor, en el diff |
 | Tiempo máximo | 10 minutos (`timeout-minutes: 10`) | Decisión del equipo | El registro de la ejecución |
-| Comprobación obligatoria | La rama `main` exige `construir-y-probar` en verde antes de integrar | Regla del curso | El administrador del repositorio |
+| Comprobación obligatoria | La rama `main` exige en verde construir-y-probar, Build / SonarQube y sin-emojis antes de integrar | Regla del curso | El administrador del repositorio |
 | Tronco en rojo | Lo repara quien integró el último cambio, de inmediato; nadie integra encima de un rojo | Regla del curso (Sommerville, 2016, § 25.2) | Todo el equipo |
 | Prueba inestable | Va a cuarentena declarada aquí, con fecha y responsable; nunca se desactiva en silencio | Regla del curso (Forsgren et al., 2018, cap. 4) | El revisor del PR |
 | Cambio del contrato | PR propio, aprobación de la custodia (Alexis Condori) e `info.version` nueva; nunca para que una prueba pase | Regla del curso | La custodia |
