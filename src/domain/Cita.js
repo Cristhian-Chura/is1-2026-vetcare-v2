@@ -45,17 +45,21 @@ class Cita {
     this.estado = ESTADOS.CANCELADA;
   }
 
+  // CitaResponse declara motivo como string: si la cita no tiene motivo, la propiedad no se envía (no se envía null).
   toResponse() {
-    return {
+    const respuesta = {
       citaId: this.citaId,
       clienteId: this.clienteId,
       mascotaId: this.mascotaId,
       fecha: this.fecha,
       hora: this.hora,
-      motivo: this.motivo,
       prioridad: this.prioridad,
       estado: this.estado,
     };
+    if (this.motivo) {
+      respuesta.motivo = this.motivo;
+    }
+    return respuesta;
   }
 }
 
