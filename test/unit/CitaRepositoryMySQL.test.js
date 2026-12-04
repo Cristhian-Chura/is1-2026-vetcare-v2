@@ -58,4 +58,13 @@ describe('CitaRepositoryMySQL (factores VI y IV)', () => {
   test('buscarPorId devuelve null si la cita no existe', async () => {
     expect(await new CitaRepositoryMySQL(poolFalso([])).buscarPorId('cita-x')).toBeNull();
   });
+  test('listar reconstruye todas las citas en el orden de creación', async () => {
+    const pool = poolFalso([FILA, { ...FILA, cita_id: 'cita-def', estado: 'cancelada' }]);
+
+    const citas = await new CitaRepositoryMySQL(pool).listar();
+
+    expect(citas.map((cita) => cita.citaId)).toEqual(['cita-abc', 'cita-def']);
+    expect(citas[1].estado).toBe('cancelada');
+    expect(pool.execute.mock.calls[0][0]).toContain('ORDER BY creada_en');
+  });
 });

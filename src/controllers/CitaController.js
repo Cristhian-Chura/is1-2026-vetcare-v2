@@ -53,6 +53,20 @@ function crearCitaHandler(citaFacade) {
 }
 
 /**
+ * Lista las citas (GET /citas) como un arreglo de CitaResponse.
+ */
+function listarCitasHandler(citaFacade) {
+  return async function listarCitas(req, res) {
+    try {
+      const citas = await citaFacade.listarCitas();
+      return res.status(HTTP_OK).json(citas.map((cita) => cita.toResponse()));
+    } catch (error) {
+      return responderError(res, error, 'citas.listar');
+    }
+  };
+}
+
+/**
  * Obtiene una cita por su identificador y traduce el resultado al contrato HTTP.
  */
 function obtenerCitaHandler(citaFacade) {
@@ -80,4 +94,4 @@ function cancelarCitaHandler(citaFacade) {
   };
 }
 
-module.exports = { crearCitaHandler, obtenerCitaHandler, cancelarCitaHandler };
+module.exports = { crearCitaHandler, listarCitasHandler, obtenerCitaHandler, cancelarCitaHandler };

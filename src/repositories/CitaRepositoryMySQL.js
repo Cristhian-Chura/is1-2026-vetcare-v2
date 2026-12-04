@@ -44,6 +44,11 @@ class CitaRepositoryMySQL {
     // Devuelve null si no existe: es el contrato del repositorio y la fachada lo traduce a 404.
     return filas.length > 0 ? aCita(filas[0]) : null;
   }
+  // Lista todas las citas en el orden en que se crearon.
+  async listar() {
+    const [filas] = await this.pool.execute(`SELECT ${COLUMNAS} FROM citas ORDER BY creada_en, cita_id`);
+    return filas.map(aCita);
+  }
 }
 
 module.exports = { CitaRepositoryMySQL };

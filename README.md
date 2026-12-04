@@ -27,6 +27,12 @@ Si falta una variable de configuración, la aplicación no arranca y dice cuál 
 ### Crear una cita
 `POST /api/v1/citas`
 
+### Listar las citas
+`GET /api/v1/citas`
+
+- Responde `200` con un arreglo de `CitaResponse` con todas las citas, en el orden en que se crearon.
+- Corresponde a la operación `listarCitas`.
+
 ### Obtener una cita por ID
 `GET /api/v1/citas/{citaId}`
 
