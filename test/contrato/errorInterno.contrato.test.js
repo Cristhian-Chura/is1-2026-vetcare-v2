@@ -20,6 +20,7 @@ describe('Contrato: 500 ErrorInterno en las operaciones de citas', () => {
   });
 
   test.each([
+    ['GET /citas', (app) => request(app).get('/api/v1/citas')],
     ['POST /citas', (app) => request(app).post('/api/v1/citas').send(CITA_VALIDA)],
     ['GET /citas/{citaId}', (app) => request(app).get('/api/v1/citas/cita-1')],
     ['DELETE /citas/{citaId}', (app) => request(app).delete('/api/v1/citas/cita-1')],
