@@ -51,7 +51,6 @@ describe('CitaRepositoryMySQL (factores VI y IV)', () => {
       mascotaId: 'mascota-01',
       fecha: '2026-11-20',
       hora: '10:00',
-      motivo: null,
       prioridad: 'normal',
       estado: 'confirmada',
     });
