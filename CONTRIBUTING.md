@@ -45,9 +45,7 @@ Issue en el tablero → rama (sección 4) → commits (sección 5) → pull requ
 
 ## 6. Revisión e integración
 
-- Ningún PR se integra sin la aprobación de otro integrante (regla del curso).
-- Quien integra ejecuta `npm test` a mano sobre la rama del PR y pega la salida en el PR; la suite completa debe pasar (regla del curso, Semana 12).
-- El CI debe estar en verde.
+- Ningún PR se integra sin la comprobación construir-y-probar en verde y sin la aprobación de otro integrante (regla del curso, Semana 15).
 - En GitHub, la regla de `main` exige un PR con 1 aprobación y no permite *force push* ni borrar la rama.
 
 ## 7. Política de etiquetas y versiones
@@ -83,9 +81,10 @@ Issue en el tablero → rama (sección 4) → commits (sección 5) → pull requ
 | Commits | Forma, longitud e issue | Revisor del PR | Pestaña *Commits* |
 | Etiquetas | Anotada, con notas y en el servidor | Administrador | `git ls-remote --tags origin` |
 | Dependencias | Ubicación y tres respuestas | Revisor del PR | Diff de `package.json` |
-| Pruebas | Prueba vista en rojo, suite en verde, nada apagado | Revisor y quien integra | Registro de ciclos y salida de npm test en el PR |
+| Pruebas | Prueba vista en rojo, suite en verde, nada apagado | Revisor y quien integra | Registro de ciclos y comprobación construir-y-probar en verde |
 | Configuración | Nada de valores reales ni secretos en el código, el historial o la imagen | Revisor del PR | Diff y prueba de fuego |
 | Errores | Nada de catch vacíos; fallos inesperados como 500 con evento | Revisor del PR | Diff y pruebas del error |
+| Integración continua | Flujo en verde, contrato válido y pruebas de contrato | Revisor y administrador | Comprobación obligatoria y registro de la ejecución |
 
 ## 11. Política de pruebas
 
@@ -121,6 +120,22 @@ Issue en el tablero → rama (sección 4) → commits (sección 5) → pull requ
 | Fallo inesperado | Responde 500 con `ERROR_INTERNO` sin el mensaje interno, y se escribe un evento de nivel error con la operación y el motivo | SWEBOK KA 4, § 4.5; Wiggins (2017), factor XI | El revisor del PR |
 | Nulos | Ninguna función devuelve ni recibe nulo, salvo `buscarPorId` del repositorio, que devuelve `null` si la cita no existe: es su contrato y la fachada lo traduce a 404 | Martin (2008), cap. 7, pp. 110-111 | El revisor del PR |
 | Prueba primero | Todo manejo de error nuevo se escribe con la prueba que fuerza el error, vista en rojo | Martin (2008), cap. 7, pp. 105-106 | El revisor, en el registro de ciclos |
+
+## 14. Política de integración continua
+
+| Elemento | Decisión del equipo | Carácter | Quién lo verifica |
+|---|---|---|---|
+| Dónde vive el flujo | `.github/workflows/ci.yml` («Construcción y prueba») | Regla del curso | El revisor del PR |
+| Qué lo dispara | Cada pull request hacia `main` y cada push a `main` | Regla del curso | La lista de ejecuciones en Actions |
+| Qué ejecuta, en orden | Copia limpia del repositorio; Node 20; `npm ci` desde el lockfile; lectura de la configuración de prueba; construcción (`npm run lint` y `docker build`, sin publicar); `npm run validar:contrato`; `npm test` (suite completa con las pruebas de contrato). Si un paso falla, la ejecución queda en rojo | Regla del curso la lista; el orden lo decide el equipo | El revisor, en el registro de la ejecución |
+| Validador y herramienta de pruebas de contrato | `@apidevtools/swagger-parser` con `npm run validar:contrato`; `jest-openapi` (`toSatisfyApiSpec`) más la comprobación explícita de propiedades no declaradas, en `test/contrato/` | Decisión del equipo | El revisor del PR |
+| Configuración y secretos | Variables de entorno de prueba inofensivas en el archivo del flujo; el flujo no usa secretos, no despliega y no publica | Regla del curso | El revisor, en el diff |
+| Tiempo máximo | 10 minutos (`timeout-minutes: 10`) | Decisión del equipo | El registro de la ejecución |
+| Comprobación obligatoria | La rama `main` exige en verde construir-y-probar, Build / SonarQube y sin-emojis antes de integrar | Regla del curso | El administrador del repositorio |
+| Tronco en rojo | Lo repara quien integró el último cambio, de inmediato; nadie integra encima de un rojo | Regla del curso (Sommerville, 2016, § 25.2) | Todo el equipo |
+| Prueba inestable | Va a cuarentena declarada aquí, con fecha y responsable; nunca se desactiva en silencio | Regla del curso (Forsgren et al., 2018, cap. 4) | El revisor del PR |
+| Cambio del contrato | PR propio, aprobación de la custodia (Alexis Condori) e `info.version` nueva; nunca para que una prueba pase | Regla del curso | La custodia |
+| Pruebas de contrato | Una por cada código de estado declarado que la operación puede producir; cada una comprueba el estado y el esquema; la de éxito comprueba aparte que no hay propiedades no declaradas | Regla del curso | El revisor del PR |
 
 ## Anexo: criterios de calidad (DoD y DoR)
 - **Definición de Terminado (DoD)**: Todo PR debe satisfacer el checklist de 7 criterios definido en `.github/pull_request_template.md`.
