@@ -73,6 +73,8 @@ Issue en el tablero → rama (sección 4) → commits (sección 5) → pull requ
 - Estándar de construcción de la Semana 10: `eslint.config.js` y los scripts `npm run lint` y `npm run format:check` de `package.json`.
 - Criterios de calidad (DoD y DoR): la plantilla de pull request de `.github/` y el anexo al final de esta guía.
 
+## 10. Qué se verifica, quién y cómo
+
 | Política | Qué se verifica | Quién | Cómo |
 |---|---|---|---|
 | Ramas | Nombre, vida y aprobación | Revisor del PR | Nombre de la rama y fechas en el PR |
