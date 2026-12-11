@@ -1,5 +1,6 @@
-# Flujo de integración continua del curso (Semana 15).
-# Construye y prueba cada cambio propuesto a main. No usa secretos, no despliega y no publica.
+# Flujo de integración continua y entrega del curso (Semanas 15 y 16).
+# Construye y prueba cada cambio propuesto a main. En cada push a main, además, publica la imagen en GHCR
+# y comprueba que arranca. No usa secretos propios: solo el GITHUB_TOKEN del flujo.
 name: Construcción y prueba
 
 on:
@@ -47,3 +48,77 @@ jobs:
 
       - name: Suite completa, con las pruebas de contrato
         run: npm test -- --runInBand
+
+  # Despliegue (Semana 16): solo en main y solo si construir-y-probar salió en verde.
+  publicar-imagen:
+    needs: construir-y-probar
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    # Configuración de prueba inofensiva: la base es un servicio efímero del job, sin contraseña.
+    env:
+      IMAGEN: ghcr.io/cristhian-chura/is1-2026-vetcare
+      PORT: "3000"
+      DATABASE_URL: "mysql://root@127.0.0.1:3306/vetcare"
+      HORA_APERTURA: "8"
+      HORA_CIERRE: "18"
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: vetcare
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Copia limpia del repositorio
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Construcción de la imagen
+        run: docker build -t "$IMAGEN:$GITHUB_SHA" .
+
+      - name: Ingreso a GHCR con el token del flujo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Publicación con la etiqueta del commit
+        run: docker push "$IMAGEN:$GITHUB_SHA"
+
+      - name: Humo con la imagen publicada (migra, arranca y responde)
+        run: |
+          docker rmi "$IMAGEN:$GITHUB_SHA"
+          docker pull "$IMAGEN:$GITHUB_SHA"
+          docker run --rm --network host -e DATABASE_URL "$IMAGEN:$GITHUB_SHA" node scripts/migrar.js
+          docker run -d --name vetcare-humo --network host \
+            -e PORT -e DATABASE_URL -e HORA_APERTURA -e HORA_CIERRE "$IMAGEN:$GITHUB_SHA"
+          for intento in $(seq 1 30); do
+            curl -s -o /dev/null "http://127.0.0.1:$PORT/api/v1/citas/cita-humo" && break
+            sleep 1
+          done
+          estado=$(curl -s -o respuesta.json -w '%{http_code}' "http://127.0.0.1:$PORT/api/v1/citas/cita-humo")
+          echo "GET /api/v1/citas/cita-humo -> $estado"
+          cat respuesta.json; echo
+          test "$estado" = "404"
+          grep -q '"codigo"' respuesta.json
+          docker stop vetcare-humo
+          codigo=$(docker inspect -f '{{.State.ExitCode}}' vetcare-humo)
+          echo "Salida tras SIGTERM: $codigo"
+          test "$codigo" = "0"
+
+      - name: Registro del contenedor
+        if: always()
+        run: docker logs vetcare-humo || true
+
+      - name: Publicación de la etiqueta latest (solo tras el humo)
+        run: |
+          docker tag "$IMAGEN:$GITHUB_SHA" "$IMAGEN:latest"
+          docker push "$IMAGEN:latest"
