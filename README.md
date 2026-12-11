@@ -22,15 +22,26 @@ Línea base etiquetada como linea-base-heredada.
 
 Si falta una variable de configuración, la aplicación no arranca y dice cuál falta.
 
+## Cómo se despliega
+Solo el pipeline despliega. En cada push a `main`, el flujo «Construcción y prueba» construye y prueba el código, publica la imagen `ghcr.io/cristhian-chura/is1-2026-vetcare:<commit>` (con los 7 primeros caracteres del commit) y la despliega en el entorno de verificación, donde corre una prueba de humo. Un pull request no despliega.
+
+Para revertir, en GitHub: Actions > Construcción y prueba > Run workflow, con la etiqueta de una imagen anterior ya publicada. El flujo no construye nada: vuelve a desplegar esa imagen. La política completa está en CONTRIBUTING, sección 15.
+
 ## Uso de endpoints
 
 ### Crear una cita
 `POST /api/v1/citas`
 
+- Responde `201` con `CitaResponse` cuando la cita se crea.
+- Responde `400` con el esquema `Error` cuando la solicitud no es válida (por ejemplo, falta un campo obligatorio).
+- Responde `500` con el esquema `Error` ante un fallo inesperado.
+- Corresponde a la operación `crearCita`.
+
 ### Listar las citas
 `GET /api/v1/citas`
 
 - Responde `200` con un arreglo de `CitaResponse` con todas las citas, en el orden en que se crearon.
+- Responde `500` con el esquema `Error` ante un fallo inesperado.
 - Corresponde a la operación `listarCitas`.
 
 ### Obtener una cita por ID
@@ -38,6 +49,7 @@ Si falta una variable de configuración, la aplicación no arranca y dice cuál 
 
 - Responde `200` con `CitaResponse` cuando la cita existe.
 - Responde `404` con el esquema `Error` cuando la cita no existe.
+- Responde `500` con el esquema `Error` ante un fallo inesperado.
 - Corresponde a `RF-003`, operación `obtenerCita` y caso `TST-05`.
 
 ### Cancelar una cita
@@ -46,7 +58,8 @@ Si falta una variable de configuración, la aplicación no arranca y dice cuál 
 - Responde `200` con `{ citaId, estado: 'cancelada' }` cuando la cita se cancela.
 - Responde `404` con el esquema `Error` cuando la cita no existe.
 - Responde `400` con el esquema `Error` cuando el dominio no permite cancelarla (estado en atención, finalizada o ya cancelada).
-- Corresponde a la operación `cancelarCita`. Los códigos 404 y 400 son un supuesto provisional: el contrato solo define 200.
+- Responde `500` con el esquema `Error` ante un fallo inesperado.
+- Corresponde a la operación `cancelarCita`. Los códigos 404 y 400 están declarados en el contrato desde la versión 1.2.0 (#118).
 
 ## Pruebas
 Ejecutar `npm test`. Las pruebas de integración están en `/test`.
