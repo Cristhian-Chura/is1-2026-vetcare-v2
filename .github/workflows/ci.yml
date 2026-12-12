@@ -1,6 +1,8 @@
-# Flujo de integración continua y entrega del curso (Semanas 15 y 16).
-# Construye y prueba cada cambio propuesto a main. En cada push a main, además, publica la imagen en GHCR
-# y comprueba que arranca. No usa secretos propios: solo el GITHUB_TOKEN del flujo.
+# Pipeline de entrega del curso (semanas 15 y 16).
+# Todo PR hacia main se construye y se prueba, y nunca despliega.
+# Cada push a main construye, prueba, publica la imagen con la etiqueta del commit y la despliega
+# en el entorno de verificación (ruta de contingencia de la guía S16, apartado 2), con prueba de humo.
+# La reversión es una ejecución manual de este mismo flujo con la etiqueta de una imagen anterior.
 name: Construcción y prueba
 
 on:
@@ -8,6 +10,12 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      etiqueta:
+        description: "Reversión: etiqueta de commit (7 caracteres) de una imagen ya publicada que pasó la prueba de humo"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -16,6 +24,8 @@ jobs:
   construir-y-probar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     # Configuración de prueba inofensiva: no es ningún secreto real y nunca llega a producción.
     env:
       PORT: "3000"
@@ -49,76 +59,97 @@ jobs:
       - name: Suite completa, con las pruebas de contrato
         run: npm test -- --runInBand
 
-  # Despliegue (Semana 16): solo en main y solo si construir-y-probar salió en verde.
   publicar-imagen:
+    # Solo el push a main publica; un PR o una reversión no construyen imagen nueva.
     needs: construir-y-probar
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
       contents: read
       packages: write
-    # Configuración de prueba inofensiva: la base es un servicio efímero del job, sin contraseña.
     env:
       IMAGEN: ghcr.io/cristhian-chura/is1-2026-vetcare
-      PORT: "3000"
-      DATABASE_URL: "mysql://root@127.0.0.1:3306/vetcare"
-      HORA_APERTURA: "8"
-      HORA_CIERRE: "18"
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
-          MYSQL_DATABASE: vetcare
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
     steps:
       - name: Copia limpia del repositorio
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Construcción de la imagen
-        run: docker build -t "$IMAGEN:$GITHUB_SHA" .
+      - name: Inicio de sesión en GHCR con el GITHUB_TOKEN
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Ingreso a GHCR con el token del flujo
+      - name: Construcción única y publicación con la etiqueta del commit
+        run: |
+          ETIQUETA="${GITHUB_SHA::7}"
+          docker build -t "$IMAGEN:$ETIQUETA" .
+          docker push "$IMAGEN:$ETIQUETA"
+          echo "Imagen publicada: $IMAGEN:$ETIQUETA (commit $GITHUB_SHA)"
+
+  desplegar-verificacion:
+    # Despliega la imagen publicada, sin reconstruirla, en el entorno de verificación del ejecutor.
+    needs: [construir-y-probar, publicar-imagen]
+    if: >-
+      ${{ !cancelled() && needs.construir-y-probar.result == 'success' &&
+      (needs.publicar-imagen.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && needs.publicar-imagen.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: despliegue-verificacion
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGEN: ghcr.io/cristhian-chura/is1-2026-vetcare
+      ETIQUETA_MANUAL: ${{ inputs.etiqueta }}
+      DB_CLAVE: ${{ secrets.VERIFICACION_DB_CLAVE }}
+    services:
+      mysql:
+        image: mysql:8.4
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-
-      - name: Publicación con la etiqueta del commit
-        run: docker push "$IMAGEN:$GITHUB_SHA"
-
-      - name: Humo con la imagen publicada (migra, arranca y responde)
+          MYSQL_ROOT_PASSWORD: ${{ secrets.VERIFICACION_DB_CLAVE }}
+          MYSQL_DATABASE: vetcare
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - name: Etiqueta que se despliega
         run: |
-          docker rmi "$IMAGEN:$GITHUB_SHA"
-          docker pull "$IMAGEN:$GITHUB_SHA"
-          docker run --rm --network host -e DATABASE_URL "$IMAGEN:$GITHUB_SHA" node scripts/migrar.js
-          docker run -d --name vetcare-humo --network host \
-            -e PORT -e DATABASE_URL -e HORA_APERTURA -e HORA_CIERRE "$IMAGEN:$GITHUB_SHA"
-          for intento in $(seq 1 30); do
-            curl -s -o /dev/null "http://127.0.0.1:$PORT/api/v1/citas/cita-humo" && break
-            sleep 1
-          done
-          estado=$(curl -s -o respuesta.json -w '%{http_code}' "http://127.0.0.1:$PORT/api/v1/citas/cita-humo")
-          echo "GET /api/v1/citas/cita-humo -> $estado"
-          cat respuesta.json; echo
-          test "$estado" = "404"
-          grep -q '"codigo"' respuesta.json
-          docker stop vetcare-humo
-          codigo=$(docker inspect -f '{{.State.ExitCode}}' vetcare-humo)
-          echo "Salida tras SIGTERM: $codigo"
-          test "$codigo" = "0"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then ETIQUETA="$ETIQUETA_MANUAL"; else ETIQUETA="${GITHUB_SHA::7}"; fi
+          if ! echo "$ETIQUETA" | grep -Eq '^[0-9a-f]{7}$'; then echo "Etiqueta inválida: $ETIQUETA"; exit 1; fi
+          echo "ETIQUETA=$ETIQUETA" >> "$GITHUB_ENV"
+          echo "Inicio del despliegue: $(date -u +%Y-%m-%dT%H:%M:%SZ), imagen $IMAGEN:$ETIQUETA, evento $GITHUB_EVENT_NAME"
 
-      - name: Registro del contenedor
-        if: always()
-        run: docker logs vetcare-humo || true
-
-      - name: Publicación de la etiqueta latest (solo tras el humo)
+      - name: Descarga la imagen publicada (no se reconstruye)
         run: |
-          docker tag "$IMAGEN:$GITHUB_SHA" "$IMAGEN:latest"
-          docker push "$IMAGEN:latest"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker pull "$IMAGEN:$ETIQUETA"
+          docker image inspect --format 'Digest desplegado: {{json .RepoDigests}}' "$IMAGEN:$ETIQUETA"
+
+      - name: Proceso de administración (factor XII)
+        run: docker run --rm --network host -e DATABASE_URL="mysql://root:${DB_CLAVE}@127.0.0.1:3306/vetcare" "$IMAGEN:$ETIQUETA" node scripts/migrar.js
+
+      - name: Arranca la instancia en el entorno de verificación
+        run: |
+          docker run -d --name vetcare --network host \
+            -e PORT=3000 -e HORA_APERTURA=8 -e HORA_CIERRE=18 \
+            -e DATABASE_URL="mysql://root:${DB_CLAVE}@127.0.0.1:3306/vetcare" \
+            "$IMAGEN:$ETIQUETA"
+
+      - name: Prueba de humo sobre la instancia desplegada
+        run: |
+          BASE=http://127.0.0.1:3000/api/v1
+          for i in $(seq 1 30); do curl -fsS "$BASE/citas" > /dev/null && break; sleep 1; done
+          curl -fsS "$BASE/citas" > /dev/null
+          CREADA=$(curl -fsS -X POST "$BASE/citas" -H 'Content-Type: application/json' \
+            -d '{"clienteId":"humo-01","mascotaId":"humo-01","fecha":"2027-01-15","hora":"10:00"}')
+          CITA_ID=$(echo "$CREADA" | jq -r '.citaId')
+          curl -fsS "$BASE/citas/$CITA_ID" > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/citas/cita-no-existe")" = "404"
+          echo "Prueba de humo en verde: $(date -u +%Y-%m-%dT%H:%M:%SZ), corre $IMAGEN:$ETIQUETA"
+
+      - name: Registro de la instancia si algo falló
+        if: failure()
+        run: docker logs vetcare || true
