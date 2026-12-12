@@ -85,6 +85,7 @@ Issue en el tablero → rama (sección 4) → commits (sección 5) → pull requ
 | Configuración | Nada de valores reales ni secretos en el código, el historial o la imagen | Revisor del PR | Diff y prueba de fuego |
 | Errores | Nada de catch vacíos; fallos inesperados como 500 con evento | Revisor del PR | Diff y pruebas del error |
 | Integración continua | Flujo en verde, contrato válido y pruebas de contrato | Revisor y administrador | Comprobación obligatoria y registro de la ejecución |
+| Entrega | Solo el pipeline despliega; humo en verde | Revisor y administrador | Ejecuciones de desplegar-verificacion |
 
 ## 11. Política de pruebas
 
@@ -136,6 +137,24 @@ Issue en el tablero → rama (sección 4) → commits (sección 5) → pull requ
 | Prueba inestable | Va a cuarentena declarada aquí, con fecha y responsable; nunca se desactiva en silencio | Regla del curso (Forsgren et al., 2018, cap. 4) | El revisor del PR |
 | Cambio del contrato | PR propio, aprobación de la custodia (Alexis Condori) e `info.version` nueva; nunca para que una prueba pase | Regla del curso | La custodia |
 | Pruebas de contrato | Una por cada código de estado declarado que la operación puede producir; cada una comprueba el estado y el esquema; la de éxito comprueba aparte que no hay propiedades no declaradas | Regla del curso | El revisor del PR |
+
+## 15. Política de entrega
+
+| Elemento | Decisión del equipo | Carácter |
+|---|---|---|
+| Entorno de destino | Entorno de verificación que levanta el propio pipeline en el ejecutor de GitHub (ruta de contingencia, guía S16, apartado 2): el SAD v1.0 no declara vista de despliegue y el equipo no tiene entorno alojado. Se declara como desviación en el Producto 2 | Decisión del equipo |
+| Evento que despliega | Solo el push a `main`. Un pull request nunca despliega. Se admite además la ejecución manual del flujo (*Run workflow*) solo para revertir a una imagen ya publicada | Regla del curso; la ejecución manual la decide el equipo |
+| Trabajos y orden | `construir-y-probar` → `publicar-imagen` → `desplegar-verificacion`, enlazados con `needs` | Regla del curso |
+| Etiqueta de la imagen | Los 7 primeros caracteres del commit de `main`, en `ghcr.io/cristhian-chura/is1-2026-vetcare`; nunca solo `latest` | Regla del curso |
+| Secretos que usa el pipeline | `VERIFICACION_DB_CLAVE` (secreto del repositorio). El `GITHUB_TOKEN` lo da GitHub. Ningún valor se escribe en el repositorio ni en el informe | Regla del curso |
+| Permisos del GITHUB_TOKEN por trabajo | `construir-y-probar`: `contents: read`. `publicar-imagen`: `contents: read`, `packages: write`. `desplegar-verificacion`: `contents: read`, `packages: read` | Regla del curso |
+| Acciones de terceros | Fijadas al SHA completo del commit (`actions/checkout` y `actions/setup-node`); el inicio de sesión en GHCR usa la CLI de docker, sin acción de terceros | Regla del curso |
+| Aprobación previa | No hay: el repositorio no dispone de reglas de protección de entorno | Decisión del equipo |
+| Concurrencia | Un despliegue a la vez (`concurrency: despliegue-verificacion`); un push que llega durante un despliegue espera a que termine, sin cancelarlo | Regla del curso |
+| Prueba de humo | Sobre la instancia desplegada: `GET /api/v1/citas` 200, `POST /api/v1/citas` 201, `GET /api/v1/citas/{id}` 200 y `GET /api/v1/citas/cita-no-existe` 404 | Regla del curso; las comprobaciones las decide el equipo |
+| Reversión | Nueva ejecución del pipeline (*Run workflow*) con la etiqueta de una imagen anterior que ya pasó el humo; la dispara el Coordinador; el registro queda en esa ejecución | Regla del curso; quién la decide el equipo |
+| Incidentes | Issue con la etiqueta `incidente` en el repositorio, con hora de detección, imagen que corría y ejecución que lo resolvió | Decisión del equipo |
+| Ventana de las cuatro medidas | Desde el primer despliegue del pipeline hasta el commit de la etiqueta `producto-2` | Decisión del equipo |
 
 ## Anexo: criterios de calidad (DoD y DoR)
 - **Definición de Terminado (DoD)**: Todo PR debe satisfacer el checklist de 7 criterios definido en `.github/pull_request_template.md`.
