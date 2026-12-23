@@ -3,7 +3,7 @@ Equipo B-5, Ingeniería de Software I (IS1-2026), UNJBG.
 
 [![Node.js Version](https://img.shields.io/badge/Node.js-v18+-green.svg)](https://nodejs.org/)
 [![Express Framework](https://img.shields.io/badge/Express-v5.2.1-lightgrey.svg)](https://expressjs.com/)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Cristhian-Chura_is1-2026-vetcare&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Cristhian-Chura_is1-2026-vetcare)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Cristhian-Chura_is1-2026-vetcare-v2&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Cristhian-Chura_is1-2026-vetcare-v2)
 
 ## Qué es
 VetCare es una plataforma backend diseñada para centralizar, automatizar y optimizar los procesos operativos y administrativos de una clínica veterinaria.
@@ -23,7 +23,7 @@ Línea base etiquetada como linea-base-heredada.
 Si falta una variable de configuración, la aplicación no arranca y dice cuál falta.
 
 ## Cómo se despliega
-Solo el pipeline despliega. En cada push a `main`, el flujo «Construcción y prueba» construye y prueba el código, publica la imagen `ghcr.io/cristhian-chura/is1-2026-vetcare:<commit>` (con los 7 primeros caracteres del commit) y la despliega en el entorno de verificación, donde corre una prueba de humo. Un pull request no despliega.
+Solo el pipeline despliega. En cada push a `main`, el flujo «Construcción y prueba» construye y prueba el código, publica la imagen `ghcr.io/cristhian-chura/is1-2026-vetcare-v2:<commit>` (con los 7 primeros caracteres del commit) y la despliega en el entorno de verificación, donde corre una prueba de humo. Un pull request no despliega.
 
 Para revertir, en GitHub: Actions > Construcción y prueba > Run workflow, con la etiqueta de una imagen anterior ya publicada. El flujo no construye nada: vuelve a desplegar esa imagen. La política completa está en CONTRIBUTING, sección 15.
 

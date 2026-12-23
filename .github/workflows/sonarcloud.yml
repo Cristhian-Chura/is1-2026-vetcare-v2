@@ -39,5 +39,5 @@ jobs:
         with:
           args: >
             -Dsonar.organization=cristhian-chura
-            -Dsonar.projectKey=is1-2026-vetcare
+            -Dsonar.projectKey=Cristhian-Chura_is1-2026-vetcare-v2
             -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
