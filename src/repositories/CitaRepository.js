@@ -1,6 +1,8 @@
 // ADR-003: el dominio depende de una interfaz (RepositorioCita), nunca al revés.
 // Doble de prueba: guarda las citas en la memoria del proceso y solo lo usan las pruebas.
 // En ejecución las citas viven en MySQL (CitaRepositoryMySQL, factor VI).
+const { ESTADOS, HorarioOcupadoError } = require('../domain/Cita');
+
 class CitaRepositoryEnMemoria {
   constructor() {
     this._citas = new Map();
@@ -9,11 +11,22 @@ class CitaRepositoryEnMemoria {
 
   async guardar(cita) {
     if (!cita.citaId) {
+      this.#exigirHorarioLibre(cita);
       this._contador += 1;
       cita.citaId = `cita-${this._contador}`;
     }
     this._citas.set(cita.citaId, cita);
     return cita;
+  }
+
+  // Una cita cancelada libera su horario, igual que el índice único de MySQL.
+  #exigirHorarioLibre({ fecha, hora }) {
+    const ocupado = [...this._citas.values()].some(
+      (otra) => otra.fecha === fecha && otra.hora === hora && otra.estado !== ESTADOS.CANCELADA,
+    );
+    if (ocupado) {
+      throw new HorarioOcupadoError(fecha, hora);
+    }
   }
 
   async buscarPorId(citaId) {

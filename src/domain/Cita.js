@@ -15,6 +15,14 @@ const ESTADOS_CANCELABLES = [ESTADOS.CREADA, ESTADOS.CONFIRMADA];
 // cualquier otro error es un fallo inesperado y sigue su camino.
 class TransicionInvalidaError extends Error {}
 
+// Regla de la clínica: una sola cita activa por fecha y hora. La lanza el repositorio, que es quien
+// puede comprobarla sin que dos peticiones simultáneas se crucen; la fachada la traduce al contrato.
+class HorarioOcupadoError extends Error {
+  constructor(fecha, hora) {
+    super(`Ya existe una cita el ${fecha} a las ${hora}`);
+  }
+}
+
 class Cita {
   constructor({ citaId, clienteId, mascotaId, fecha, hora, motivo, prioridad }) {
     this.citaId = citaId;
@@ -63,4 +71,4 @@ class Cita {
   }
 }
 
-module.exports = { Cita, ESTADOS, TransicionInvalidaError };
+module.exports = { Cita, ESTADOS, TransicionInvalidaError, HorarioOcupadoError };

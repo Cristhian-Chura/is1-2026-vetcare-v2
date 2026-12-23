@@ -33,7 +33,7 @@ Para revertir, en GitHub: Actions > Construcción y prueba > Run workflow, con l
 `POST /api/v1/citas`
 
 - Responde `201` con `CitaResponse` cuando la cita se crea.
-- Responde `400` con el esquema `Error` cuando la solicitud no es válida (por ejemplo, falta un campo obligatorio).
+- Responde `400` con el esquema `Error` cuando la solicitud no es válida (por ejemplo, falta un campo obligatorio) o cuando ya hay una cita activa en esa fecha y hora (`HORARIO_NO_DISPONIBLE`).
 - Responde `500` con el esquema `Error` ante un fallo inesperado.
 - Corresponde a la operación `crearCita`.
 

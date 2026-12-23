@@ -1,5 +1,5 @@
 const { CitaRepositoryMySQL } = require('../../src/repositories/CitaRepositoryMySQL');
-const { Cita } = require('../../src/domain/Cita');
+const { Cita, HorarioOcupadoError } = require('../../src/domain/Cita');
 
 const FILA = {
   cita_id: 'cita-abc',
@@ -40,7 +40,21 @@ describe('CitaRepositoryMySQL (factores VI y IV)', () => {
     await new CitaRepositoryMySQL(pool).guardar(cita);
 
     expect(cita.citaId).toBe('cita-abc');
-    expect(pool.execute.mock.calls[0][0]).toContain('ON DUPLICATE KEY UPDATE');
+    expect(pool.execute).toHaveBeenCalledWith('UPDATE citas SET estado = ? WHERE cita_id = ?', ['creada', 'cita-abc']);
+  });
+  test('guardar traduce el choque con el índice de horario a HorarioOcupadoError', async () => {
+    const mensaje = "Duplicate entry '2026-11-20 10:00' for key 'citas.uq_citas_turno_activo'";
+    const choque = Object.assign(new Error(mensaje), { code: 'ER_DUP_ENTRY' });
+    const pool = { execute: jest.fn().mockRejectedValue(choque) };
+    const cita = citaNueva();
+
+    await expect(new CitaRepositoryMySQL(pool).guardar(cita)).rejects.toThrow(HorarioOcupadoError);
+  });
+  test('guardar no disfraza otro fallo de MySQL como horario ocupado', async () => {
+    const caida = Object.assign(new Error('conexión rechazada'), { code: 'ECONNREFUSED' });
+    const pool = { execute: jest.fn().mockRejectedValue(caida) };
+
+    await expect(new CitaRepositoryMySQL(pool).guardar(citaNueva())).rejects.toBe(caida);
   });
   test('buscarPorId reconstruye la cita con el estado guardado', async () => {
     const cita = await new CitaRepositoryMySQL(poolFalso([FILA])).buscarPorId('cita-abc');

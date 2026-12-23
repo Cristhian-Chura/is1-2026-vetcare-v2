@@ -1,5 +1,5 @@
 const { CitaFacade } = require('../../src/services/CitaFacade');
-const { TransicionInvalidaError } = require('../../src/domain/Cita');
+const { TransicionInvalidaError, HorarioOcupadoError } = require('../../src/domain/Cita');
 
 function crearFachada(citaGuardada) {
   const citaRepository = {
@@ -46,5 +46,32 @@ describe('CitaFacade.cancelarCita', () => {
       status: 400,
     });
     expect(citaRepository.guardar).not.toHaveBeenCalled();
+  });
+});
+
+describe('CitaFacade.crearCita: horario ocupado', () => {
+  const SOLICITUD = { clienteId: 'cliente-01', mascotaId: 'mascota-01', fecha: '2026-11-20', hora: '10:00' };
+
+  function crearFachadaCon(fallo) {
+    return new CitaFacade({
+      availabilityService: { horarioDisponible: jest.fn().mockResolvedValue(true) },
+      petService: { mascotaValida: jest.fn().mockResolvedValue(true) },
+      citaRepository: { guardar: jest.fn().mockRejectedValue(fallo) },
+    });
+  }
+
+  test('traduce HorarioOcupadoError a HORARIO_NO_DISPONIBLE con 400 y el horario recibido', async () => {
+    const citaFacade = crearFachadaCon(new HorarioOcupadoError('2026-11-20', '10:00'));
+
+    await expect(citaFacade.crearCita(SOLICITUD)).rejects.toMatchObject({
+      codigo: 'HORARIO_NO_DISPONIBLE',
+      status: 400,
+      message: 'Ya existe una cita el 2026-11-20 a las 10:00',
+    });
+  });
+  test('no disfraza un fallo inesperado como horario ocupado', async () => {
+    const caida = new Error('conexión rechazada');
+
+    await expect(crearFachadaCon(caida).crearCita(SOLICITUD)).rejects.toBe(caida);
   });
 });

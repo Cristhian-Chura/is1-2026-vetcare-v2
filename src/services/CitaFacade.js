@@ -1,4 +1,4 @@
-const { Cita, TransicionInvalidaError } = require('../domain/Cita');
+const { Cita, TransicionInvalidaError, HorarioOcupadoError } = require('../domain/Cita');
 const { HTTP_SOLICITUD_INVALIDA, HTTP_NO_ENCONTRADO } = require('../shared/httpStatus');
 
 function crearErrorDeNegocio(mensaje, codigo, status) {
@@ -26,8 +26,22 @@ class CitaFacade {
 
     const cita = new Cita({ clienteId, mascotaId, fecha, hora, motivo, prioridad });
     cita.confirmar();
-    await this.citaRepository.guardar(cita);
+    await this.#guardarCitaNueva(cita);
     return cita;
+  }
+
+  /**
+   * Guarda la cita nueva y traduce el horario ocupado al contrato.
+   */
+  async #guardarCitaNueva(cita) {
+    try {
+      await this.citaRepository.guardar(cita);
+    } catch (error) {
+      if (!(error instanceof HorarioOcupadoError)) {
+        throw error;
+      }
+      throw crearErrorDeNegocio(error.message, 'HORARIO_NO_DISPONIBLE', HTTP_SOLICITUD_INVALIDA);
+    }
   }
 
   /**

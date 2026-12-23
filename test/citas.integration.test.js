@@ -111,3 +111,32 @@ describe('Cuerpo que no es JSON (error escondido)', () => {
     });
   });
 });
+
+describe('POST /api/v1/citas — una sola cita por horario', () => {
+  const CITA = { clienteId: 'cliente-04', mascotaId: 'mascota-04', fecha: '2026-09-14', hora: '10:00' };
+
+  test('responde 400 HORARIO_NO_DISPONIBLE si ya hay una cita en esa fecha y hora', async () => {
+    const app = crearAppDePrueba();
+    await request(app).post('/api/v1/citas').send(CITA);
+
+    const respuesta = await request(app)
+      .post('/api/v1/citas')
+      .send({ ...CITA, mascotaId: 'mascota-05' });
+
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body).toEqual({
+      codigo: 'HORARIO_NO_DISPONIBLE',
+      mensaje: 'Ya existe una cita el 2026-09-14 a las 10:00',
+    });
+  });
+
+  test('responde 201 si la cita que ocupaba el horario se canceló', async () => {
+    const app = crearAppDePrueba();
+    const primera = await request(app).post('/api/v1/citas').send(CITA);
+    await request(app).delete(`/api/v1/citas/${primera.body.citaId}`);
+
+    const respuesta = await request(app).post('/api/v1/citas').send(CITA);
+
+    expect(respuesta.status).toBe(201);
+  });
+});
