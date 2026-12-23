@@ -12,3 +12,4 @@ En este apartado se centralizan todos los entregables, reportes y registros gene
 | **S6** | Reporte de velocidad parcial, catálogo de deuda y acta retro | [catálogo-de-deuda.md](catálogo-de-deuda.md) |
 | **S7** | Reporte de cierre, Sprint Retrospective, plan de mejora y función de aptitud | [Reporte_Velocidad_Sprint1_VetCare_Cierre.md](Reporte_Velocidad_Sprint1_VetCare_Cierre.md) |
 | **S8** | Auditoría ISO/IEC 29110 | [auditoria-29110/README.md](auditoria-29110/README.md) |
+| **Copia** | Issues y pull requests del repositorio original | [registro-historico-original.md](registro-historico-original.md) |
