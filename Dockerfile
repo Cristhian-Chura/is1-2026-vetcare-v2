@@ -1,7 +1,7 @@
 # Imagen de VetCare (Semana 14). No lleva secretos ni configuración: todo llega por variables de entorno.
 # Base con versión fijada, para que la imagen sea reproducible.
 FROM node:20.18.1-alpine3.20
-LABEL org.opencontainers.image.source=https://github.com/Cristhian-Chura/is1-2026-vetcare
+LABEL org.opencontainers.image.source=https://github.com/Cristhian-Chura/is1-2026-vetcare-v2
 
 WORKDIR /app
 

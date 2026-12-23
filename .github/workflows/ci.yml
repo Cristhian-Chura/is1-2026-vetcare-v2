@@ -69,7 +69,7 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGEN: ghcr.io/cristhian-chura/is1-2026-vetcare
+      IMAGEN: ghcr.io/cristhian-chura/is1-2026-vetcare-v2
     steps:
       - name: Copia limpia del repositorio
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -100,7 +100,7 @@ jobs:
       contents: read
       packages: read
     env:
-      IMAGEN: ghcr.io/cristhian-chura/is1-2026-vetcare
+      IMAGEN: ghcr.io/cristhian-chura/is1-2026-vetcare-v2
       ETIQUETA_MANUAL: ${{ inputs.etiqueta }}
       DB_CLAVE: ${{ secrets.VERIFICACION_DB_CLAVE }}
     services:

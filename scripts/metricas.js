@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const https = require('https');
 
-const REPO = 'Cristhian-Chura/is1-2026-vetcare';
+const REPO = 'Cristhian-Chura/is1-2026-vetcare-v2';
 const OUTPUT_PATH = path.join(__dirname, '../docs/proceso/panel-metricas/metricas_raw.json');
 
 function fetchClosedPRs() {

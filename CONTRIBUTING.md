@@ -7,8 +7,8 @@ Esta guía regula cómo entra un cambio a `main`. Obliga a los cuatro integrante
 ## 2. Preparar el entorno
 
 ```bash
-git clone https://github.com/Cristhian-Chura/is1-2026-vetcare.git
-cd is1-2026-vetcare
+git clone https://github.com/Cristhian-Chura/is1-2026-vetcare-v2.git
+cd is1-2026-vetcare-v2
 npx npm@10 ci          # misma versión de npm que el CI
 npm test
 npm run lint
@@ -145,7 +145,7 @@ Issue en el tablero → rama (sección 4) → commits (sección 5) → pull requ
 | Entorno de destino | Entorno de verificación que levanta el propio pipeline en el ejecutor de GitHub (ruta de contingencia, guía S16, apartado 2): el SAD v1.0 no declara vista de despliegue y el equipo no tiene entorno alojado. Se declara como desviación en el Producto 2 | Decisión del equipo |
 | Evento que despliega | Solo el push a `main`. Un pull request nunca despliega. Se admite además la ejecución manual del flujo (*Run workflow*) solo para revertir a una imagen ya publicada | Regla del curso; la ejecución manual la decide el equipo |
 | Trabajos y orden | `construir-y-probar` → `publicar-imagen` → `desplegar-verificacion`, enlazados con `needs` | Regla del curso |
-| Etiqueta de la imagen | Los 7 primeros caracteres del commit de `main`, en `ghcr.io/cristhian-chura/is1-2026-vetcare`; nunca solo `latest` | Regla del curso |
+| Etiqueta de la imagen | Los 7 primeros caracteres del commit de `main`, en `ghcr.io/cristhian-chura/is1-2026-vetcare-v2`; nunca solo `latest` | Regla del curso |
 | Secretos que usa el pipeline | `VERIFICACION_DB_CLAVE` (secreto del repositorio). El `GITHUB_TOKEN` lo da GitHub. Ningún valor se escribe en el repositorio ni en el informe | Regla del curso |
 | Permisos del GITHUB_TOKEN por trabajo | `construir-y-probar`: `contents: read`. `publicar-imagen`: `contents: read`, `packages: write`. `desplegar-verificacion`: `contents: read`, `packages: read` | Regla del curso |
 | Acciones de terceros | Fijadas al SHA completo del commit (`actions/checkout` y `actions/setup-node`); el inicio de sesión en GHCR usa la CLI de docker, sin acción de terceros | Regla del curso |
